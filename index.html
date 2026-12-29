@@ -1,1 +1,1457 @@
-﻿<h1>¡Hola DevOps v1!</h1>
+﻿<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CalmFlow v2.0 — Tu espacio digital para la calma y el enfoque</title>
+
+  <!-- Fuente Inter desde Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Configuración de Tailwind para usar Inter como fuente principal
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          boxShadow: {
+            'soft': '0 20px 50px -12px rgba(15, 23, 42, 0.14)',
+            'glass': '0 8px 32px rgba(15, 23, 42, 0.08)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Tone.js para síntesis de sonido ambiental en tiempo real (sin URLs de audio externas) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+</head>
+<body class="font-sans antialiased text-slate-800 bg-white overflow-x-hidden selection:bg-emerald-200 selection:text-emerald-950">
+
+  <!-- =========================================================
+       CONTENEDOR PRINCIPAL DEL HERO + MEZCLADOR (CAMBIA DE COLOR)
+       ========================================================= -->
+  <div id="mood-canvas" class="relative min-h-screen bg-[#53E2A9] text-white transition-colors duration-[2000ms] ease-in-out pb-20">
+
+    <!-- Decoraciones sutiles de fondo con blur para dar profundidad sin distraer -->
+    <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      <div class="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-white/15 blur-3xl"></div>
+      <div class="absolute top-1/3 -left-32 w-80 h-80 rounded-full bg-emerald-900/10 blur-3xl"></div>
+      <div class="absolute bottom-10 right-1/4 w-96 h-96 rounded-full bg-white/10 blur-3xl"></div>
+    </div>
+
+    <!-- =========================================================
+         BARRA DE NAVEGACIÓN (HEADER RESPONSIVO)
+         ========================================================= -->
+    <header class="relative z-30 w-full">
+      <div class="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 h-20 flex items-center justify-between">
+        <!-- Logo y etiqueta de versión para pruebas CI/CD -->
+        <a href="#inicio" class="flex items-center gap-2.5 group focus:outline-none">
+          <span class="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center shadow-sm group-hover:bg-white/30 transition">
+            <!-- Icono SVG minimalista de ondas sonoras -->
+            <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M4 12v0"></path>
+              <path d="M8 8v8"></path>
+              <path d="M12 5v14"></path>
+              <path d="M16 9v6"></path>
+              <path d="M20 12v0"></path>
+            </svg>
+          </span>
+          <span class="text-xl sm:text-2xl font-bold tracking-tight text-white">CalmFlow</span>
+          <!-- Cambia este número (ej. v2.0 -> v3.0) para validar tus rollouts en Kubernetes -->
+          <span id="app-version-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white/20 border border-white/30 text-white tracking-wide">
+            v2.0
+          </span>
+        </a>
+
+        <!-- Navegación en escritorio -->
+        <nav class="hidden md:flex items-center gap-7 lg:gap-8 text-sm font-medium text-white/95">
+          <a href="#como-funciona" class="hover:text-white transition opacity-90 hover:opacity-100">Cómo funciona</a>
+          <a href="#mezclador" class="hover:text-white transition opacity-90 hover:opacity-100">Mezclador</a>
+          <a href="#caracteristicas" class="hover:text-white transition opacity-90 hover:opacity-100">Características</a>
+          <a href="#precios" class="hover:text-white transition opacity-90 hover:opacity-100">Precios</a>
+          <div class="h-4 w-px bg-white/30"></div>
+          <button type="button" data-open-auth="login" class="hover:text-white transition font-semibold py-2">
+            Iniciar sesión
+          </button>
+          <button type="button" data-open-auth="signup" class="px-5 py-2.5 rounded-full bg-white text-[#23B882] font-semibold shadow-sm hover:shadow-md hover:scale-[1.02] active:scale-[0.98] transition">
+            Registrarse
+          </button>
+        </nav>
+
+        <!-- Botón hamburguesa para móviles -->
+        <button id="mobile-menu-btn" type="button" aria-label="Abrir menú de navegación" class="md:hidden p-2.5 rounded-xl bg-white/15 border border-white/25 text-white hover:bg-white/25 transition">
+          <svg id="icon-menu-open" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+          <svg id="icon-menu-close" class="w-6 h-6 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Menú desplegable móvil -->
+      <div id="mobile-menu" class="hidden md:hidden mx-4 rounded-2xl bg-slate-900/90 backdrop-blur-lg border border-white/15 p-5 shadow-soft space-y-3 text-sm font-medium text-white">
+        <a href="#como-funciona" class="mobile-nav-link block py-2.5 px-3 rounded-xl hover:bg-white/10">Cómo funciona</a>
+        <a href="#mezclador" class="mobile-nav-link block py-2.5 px-3 rounded-xl hover:bg-white/10">Mezclador en vivo</a>
+        <a href="#caracteristicas" class="mobile-nav-link block py-2.5 px-3 rounded-xl hover:bg-white/10">Características</a>
+        <a href="#precios" class="mobile-nav-link block py-2.5 px-3 rounded-xl hover:bg-white/10">Precios</a>
+        <div class="border-t border-white/15 pt-3 flex flex-col gap-2">
+          <button type="button" data-open-auth="login" class="w-full py-2.5 rounded-xl border border-white/25 font-semibold hover:bg-white/10">Iniciar sesión</button>
+          <button type="button" data-open-auth="signup" class="w-full py-2.5 rounded-full bg-white text-emerald-700 font-semibold">Registrarse gratis</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- =========================================================
+         SECCIÓN HERO (INSPIRADA EN NOISLI)
+         ========================================================= -->
+    <section id="inicio" class="relative z-10 max-w-5xl mx-auto px-5 sm:px-8 pt-14 sm:pt-24 lg:pt-28 pb-16 sm:pb-24">
+      <div class="max-w-3xl">
+        <!-- Etiqueta discreta del despliegue CI/CD -->
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 border border-white/25 backdrop-blur-sm text-xs sm:text-sm font-medium mb-7">
+          <span class="relative flex h-2.5 w-2.5">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-white"></span>
+          </span>
+          <span>Despliegue activo • CalmFlow v2.0 en Kubernetes</span>
+        </div>
+
+        <h1 class="text-3xl sm:text-5xl lg:text-[54px] font-bold leading-[1.15] tracking-tight text-white mb-6">
+          Tu espacio digital para la calma y el enfoque.<br class="hidden sm:block">
+          Mezcla sonidos ambientales y crea tu ambiente perfecto para trabajar, estudiar y descansar.
+        </h1>
+
+        <p class="text-base sm:text-lg lg:text-[19px] text-white/95 font-normal leading-relaxed max-w-2xl mb-10">
+          Sonidos de fondo relajantes de alta calidad —lluvia, océano, viento en el bosque, ruido marrón y ruido blanco— diseñados para bloquear distracciones, reducir el estrés y multiplicar tu productividad.
+        </p>
+
+        <!-- Botones principales de llamada a la acción -->
+        <div class="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-7">
+          <button type="button" data-open-auth="signup" class="inline-flex items-center justify-center px-8 py-3.5 rounded-full bg-white text-[#23B882] font-semibold text-base shadow-lg shadow-emerald-900/10 hover:shadow-xl hover:scale-[1.02] active:scale-[0.98] transition">
+            Registrarse gratis
+          </button>
+
+          <button id="hero-try-now-btn" type="button" class="inline-flex items-center justify-center sm:justify-start gap-2 text-white font-medium text-base underline decoration-white/75 underline-offset-4 hover:decoration-white transition py-2">
+            <span>¿Quieres probarlo primero un momento?</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Selector de atmósfera (colores suaves al estilo Noisli) -->
+        <div class="mt-12 flex flex-wrap items-center gap-3 text-xs sm:text-sm font-medium text-white/90">
+          <span class="mr-1 opacity-90">Color de ambiente:</span>
+          <button type="button" data-mood="mint" aria-label="Ambiente Menta" class="mood-btn w-7 h-7 rounded-full bg-[#53E2A9] ring-2 ring-white ring-offset-2 ring-offset-transparent shadow-sm hover:scale-110 transition"></button>
+          <button type="button" data-mood="ocean" aria-label="Ambiente Océano" class="mood-btn w-7 h-7 rounded-full bg-[#4CA5DB] border-2 border-white/60 shadow-sm hover:scale-110 transition"></button>
+          <button type="button" data-mood="forest" aria-label="Ambiente Bosque" class="mood-btn w-7 h-7 rounded-full bg-[#3EAE84] border-2 border-white/60 shadow-sm hover:scale-110 transition"></button>
+          <button type="button" data-mood="lavender" aria-label="Ambiente Lavanda" class="mood-btn w-7 h-7 rounded-full bg-[#8E82E3] border-2 border-white/60 shadow-sm hover:scale-110 transition"></button>
+          <button type="button" data-mood="sunset" aria-label="Ambiente Atardecer" class="mood-btn w-7 h-7 rounded-full bg-[#EB8F85] border-2 border-white/60 shadow-sm hover:scale-110 transition"></button>
+          <button id="auto-mood-btn" type="button" class="ml-2 px-3 py-1 rounded-full bg-white/15 border border-white/30 hover:bg-white/25 transition">
+            Auto-cambio: <span id="auto-mood-label">OFF</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         MEZCLADOR INTERACTIVO DE SONIDOS (FUNCIONAL CON TONE.JS)
+         ========================================================= -->
+    <section id="mezclador" class="relative z-10 max-w-6xl mx-auto px-5 sm:px-8 pt-6">
+      <div class="rounded-3xl bg-white/15 backdrop-blur-md border border-white/25 shadow-glass p-5 sm:p-8 lg:p-10">
+
+        <!-- Cabecera del estudio de mezcla -->
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 mb-7 pb-6 border-b border-white/20">
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Mezclador en vivo</h2>
+            <p class="text-sm sm:text-base text-white/90 mt-1">
+              Activa y combina los canales que prefieras. Todo el audio se genera en tiempo real en tu navegador.
+            </p>
+          </div>
+
+          <!-- Controles maestros: Play/Pausa, Volumen global, Copiar mezcla -->
+          <div class="flex flex-wrap items-center gap-3">
+            <button id="master-toggle-btn" type="button" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white text-slate-900 font-semibold text-sm shadow hover:shadow-md active:scale-95 transition">
+              <svg id="master-play-icon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z"/>
+              </svg>
+              <svg id="master-pause-icon" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+              </svg>
+              <span id="master-toggle-label">Reproducir mezcla</span>
+            </button>
+
+            <button id="stop-all-btn" type="button" class="px-4 py-2.5 rounded-full bg-white/15 border border-white/30 text-white text-sm font-medium hover:bg-white/25 transition">
+              Silenciar todo
+            </button>
+
+            <button id="share-mix-btn" type="button" class="px-4 py-2.5 rounded-full bg-white/15 border border-white/30 text-white text-sm font-medium hover:bg-white/25 transition">
+              Copiar mezcla
+            </button>
+          </div>
+        </div>
+
+        <!-- Barra de combinaciones rápidas (Presets) y volumen maestro -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-7">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-white/80 mr-1">Presets:</span>
+            <button type="button" data-preset="focus" class="preset-btn px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-xs sm:text-sm font-medium transition">Enfoque profundo</button>
+            <button type="button" data-preset="rainy" class="preset-btn px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-xs sm:text-sm font-medium transition">Día lluvioso</button>
+            <button type="button" data-preset="night" class="preset-btn px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-xs sm:text-sm font-medium transition">Programando de noche</button>
+            <button type="button" data-preset="nature" class="preset-btn px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-xs sm:text-sm font-medium transition">Costa tranquila</button>
+          </div>
+
+          <div class="flex items-center gap-3 bg-white/10 rounded-full px-4 py-2 border border-white/20 w-full sm:w-auto">
+            <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.07 4.93a10 10 0 010 14.14"/>
+            </svg>
+            <label for="master-volume" class="text-xs font-medium text-white/90 whitespace-nowrap">Maestro</label>
+            <input id="master-volume" type="range" min="0" max="100" value="75" class="w-full sm:w-28 accent-white cursor-pointer h-1.5 rounded-full bg-white/30">
+            <span id="master-volume-val" class="text-xs font-semibold tabular-nums w-8 text-right">75%</span>
+          </div>
+        </div>
+
+        <!-- Cuadrícula de 8 canales de sonido ambiental (inyectada dinámicamente por JS) -->
+        <div id="sound-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+        <!-- Temporizador de productividad (Pomodoro) integrado -->
+        <div class="mt-8 pt-6 border-t border-white/20 flex flex-col md:flex-row items-center justify-between gap-5">
+          <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="13" r="8"/>
+                <path stroke-linecap="round" d="M12 9v4l2.5 2.5"/>
+                <path stroke-linecap="round" d="M9 2h6"/>
+              </svg>
+            </div>
+            <div>
+              <div class="text-xs uppercase tracking-wider font-semibold text-white/80">Temporizador de enfoque</div>
+              <div class="flex items-baseline gap-3">
+                <span id="timer-display" class="text-3xl font-bold tabular-nums tracking-tight">25:00</span>
+                <span id="timer-status" class="text-xs text-white/85">Listo para empezar</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-2">
+            <button type="button" data-timer-min="5" class="timer-preset-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white/15 border border-white/25 hover:bg-white/25 transition">5 min</button>
+            <button type="button" data-timer-min="15" class="timer-preset-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white/15 border border-white/25 hover:bg-white/25 transition">15 min</button>
+            <button type="button" data-timer-min="25" class="timer-preset-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-900 shadow-sm transition">25 min</button>
+            <button type="button" data-timer-min="50" class="timer-preset-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white/15 border border-white/25 hover:bg-white/25 transition">50 min</button>
+            <div class="w-px h-6 bg-white/25 mx-1 hidden sm:block"></div>
+            <button id="timer-start-btn" type="button" class="px-5 py-2 rounded-full bg-slate-900/80 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold transition">
+              Iniciar
+            </button>
+            <button id="timer-reset-btn" type="button" class="px-4 py-2 rounded-full bg-white/15 border border-white/25 hover:bg-white/25 text-white text-xs sm:text-sm font-medium transition">
+              Reiniciar
+            </button>
+          </div>
+        </div>
+
+        <!-- Barra de progreso del temporizador -->
+        <div class="mt-4 w-full h-1.5 rounded-full bg-white/20 overflow-hidden">
+          <div id="timer-progress-bar" class="h-full bg-white rounded-full transition-all duration-500" style="width: 100%"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- =========================================================
+       SECCIÓN: CÓMO FUNCIONA (3 PASOS CLAROS)
+       ========================================================= -->
+  <section id="como-funciona" class="bg-white py-20 sm:py-24 px-5 sm:px-8">
+    <div class="max-w-6xl mx-auto">
+      <div class="text-center max-w-2xl mx-auto mb-14">
+        <span class="inline-block px-3.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-xs uppercase tracking-wider mb-3">
+          Simple y sin distracciones
+        </span>
+        <h2 class="text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight mb-4">
+          Cómo funciona CalmFlow
+        </h2>
+        <p class="text-slate-600 text-base sm:text-lg leading-relaxed">
+          Diseñado para que entres en estado de flujo en segundos, ya sea programando, estudiando o descansando.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-7">
+        <!-- Paso 1 -->
+        <div class="rounded-3xl p-8 bg-slate-50 border border-slate-100 hover:shadow-soft hover:-translate-y-1 transition duration-300">
+          <div class="w-12 h-12 rounded-2xl bg-[#53E2A9]/20 text-emerald-700 font-bold text-lg flex items-center justify-center mb-6">
+            01
+          </div>
+          <h3 class="text-xl font-bold text-slate-900 mb-3">Elige tus sonidos</h3>
+          <p class="text-slate-600 leading-relaxed text-sm sm:text-base">
+            Combina lluvia, olas del océano, ruido marrón y más hasta encontrar el balance exacto que silencia el ruido externo.
+          </p>
+        </div>
+
+        <!-- Paso 2 -->
+        <div class="rounded-3xl p-8 bg-slate-50 border border-slate-100 hover:shadow-soft hover:-translate-y-1 transition duration-300">
+          <div class="w-12 h-12 rounded-2xl bg-[#53E2A9]/20 text-emerald-700 font-bold text-lg flex items-center justify-center mb-6">
+            02
+          </div>
+          <h3 class="text-xl font-bold text-slate-900 mb-3">Ajusta tu atmósfera</h3>
+          <p class="text-slate-600 leading-relaxed text-sm sm:text-base">
+            Regula el volumen independiente de cada canal y cambia la paleta de color ambiental para acompañar tu ritmo visual.
+          </p>
+        </div>
+
+        <!-- Paso 3 -->
+        <div class="rounded-3xl p-8 bg-slate-50 border border-slate-100 hover:shadow-soft hover:-translate-y-1 transition duration-300">
+          <div class="w-12 h-12 rounded-2xl bg-[#53E2A9]/20 text-emerald-700 font-bold text-lg flex items-center justify-center mb-6">
+            03
+          </div>
+          <h3 class="text-xl font-bold text-slate-900 mb-3">Mantén el enfoque</h3>
+          <p class="text-slate-600 leading-relaxed text-sm sm:text-base">
+            Inicia el temporizador Pomodoro integrado y copia el código de tu mezcla favorita para compartirla con tu equipo.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SECCIÓN: CARACTERÍSTICAS + ESTADO DEL DESPLIEGUE DEVOPS
+       ========================================================= -->
+  <section id="caracteristicas" class="bg-slate-50 py-20 sm:py-24 px-5 sm:px-8 border-y border-slate-200/70">
+    <div class="max-w-6xl mx-auto">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        <div class="lg:col-span-5">
+          <span class="inline-block px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold text-xs uppercase tracking-wider mb-3">
+            Pensado para equipos modernos
+          </span>
+          <h2 class="text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight mb-5">
+            Todo lo que necesitas para concentrarte mejor
+          </h2>
+          <p class="text-slate-600 leading-relaxed mb-8">
+            Sin descargas pesadas ni anuncios molestos. CalmFlow funciona directamente como una aplicación web ligera empaquetada en un único contenedor Nginx, lista para escalar en Kubernetes.
+          </p>
+
+          <!-- Tarjeta de telemetría local del laboratorio CI/CD -->
+          <div class="rounded-2xl bg-slate-900 text-white p-5 shadow-soft space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+              <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Estado del Despliegue</span>
+              <span class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-300">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Online
+              </span>
+            </div>
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <div class="bg-slate-800/80 rounded-xl p-3">
+                <div class="text-slate-400 mb-0.5">Versión app</div>
+                <div class="font-bold text-white text-sm">v2.0 (Noisli Style)</div>
+              </div>
+              <div class="bg-slate-800/80 rounded-xl p-3">
+                <div class="text-slate-400 mb-0.5">Servidor web</div>
+                <div class="font-bold text-white text-sm">Nginx Alpine</div>
+              </div>
+              <div class="bg-slate-800/80 rounded-xl p-3">
+                <div class="text-slate-400 mb-0.5">Orquestación</div>
+                <div class="font-bold text-white text-sm">Kubernetes K8s</div>
+              </div>
+              <div class="bg-slate-800/80 rounded-xl p-3">
+                <div class="text-slate-400 mb-0.5">Pipeline CI/CD</div>
+                <div class="font-bold text-white text-sm">GitHub + Jenkins</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div class="bg-white rounded-2xl p-6 border border-slate-200/70 shadow-sm">
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"/>
+              </svg>
+            </div>
+            <h3 class="font-bold text-slate-900 mb-2">Audio procedural continuo</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              Cada sonido se sintetiza dinámicamente en vivo, sin cortes de bucle repetitivos ni archivos MP3 pesados.
+            </p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-6 border border-slate-200/70 shadow-sm">
+            <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center mb-4">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+            </div>
+            <h3 class="font-bold text-slate-900 mb-2">Sesiones temporizadas</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              Bloques de 5, 15, 25 o 50 minutos con aviso visual al finalizar para cuidar tu energía mental.
+            </p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-6 border border-slate-200/70 shadow-sm">
+            <div class="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center mb-4">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/>
+              </svg>
+            </div>
+            <h3 class="font-bold text-slate-900 mb-2">Temas ambientales</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              Paletas de colores relajantes inspiradas en la psicología del color para reducir la fatiga ocular.
+            </p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-6 border border-slate-200/70 shadow-sm">
+            <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-4">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+              </svg>
+            </div>
+            <h3 class="font-bold text-slate-900 mb-2">Despliegue ultra ligero</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              Un solo archivo estático ideal para demostrar actualizaciones sin caídas (Rolling Updates) en Kubernetes.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SECCIÓN: PLANES Y PRECIOS (CON SELECTOR MENSUAL/ANUAL)
+       ========================================================= -->
+  <section id="precios" class="bg-white py-20 sm:py-24 px-5 sm:px-8">
+    <div class="max-w-6xl mx-auto">
+      <div class="text-center max-w-2xl mx-auto mb-10">
+        <h2 class="text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight mb-4">
+          Planes transparentes para cada ritmo
+        </h2>
+        <p class="text-slate-600 text-base sm:text-lg mb-7">
+          Comienza gratis hoy mismo y escala cuando necesites mezclas ilimitadas para tu equipo.
+        </p>
+
+        <!-- Toggle Mensual / Anual -->
+        <div class="inline-flex items-center gap-3 p-1.5 rounded-full bg-slate-100 border border-slate-200">
+          <button id="billing-monthly-btn" type="button" class="px-5 py-2 rounded-full text-sm font-semibold bg-white text-slate-900 shadow-sm transition">
+            Mensual
+          </button>
+          <button id="billing-annual-btn" type="button" class="px-5 py-2 rounded-full text-sm font-medium text-slate-600 hover:text-slate-900 transition">
+            Anual <span class="ml-1 text-xs font-bold text-emerald-600">-20%</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-7 items-stretch">
+        <!-- Plan Gratis -->
+        <div class="rounded-3xl p-8 border border-slate-200 flex flex-col">
+          <h3 class="text-lg font-bold text-slate-900">Gratis</h3>
+          <p class="text-sm text-slate-500 mt-1 mb-6">Ideal para probar CalmFlow en el día a día.</p>
+          <div class="flex items-baseline gap-1 mb-6">
+            <span class="text-4xl font-extrabold text-slate-900">$0</span>
+            <span class="text-slate-500 text-sm">/ mes</span>
+          </div>
+          <ul class="space-y-3 text-sm text-slate-600 mb-8 flex-1">
+            <li class="flex items-center gap-2.5"><span class="text-emerald-500 font-bold">✓</span> 8 sonidos ambientales en vivo</li>
+            <li class="flex items-center gap-2.5"><span class="text-emerald-500 font-bold">✓</span> Temporizador Pomodoro básico</li>
+            <li class="flex items-center gap-2.5"><span class="text-emerald-500 font-bold">✓</span> 5 temas de color</li>
+          </ul>
+          <button type="button" data-open-auth="signup" class="w-full py-3 rounded-full border-2 border-slate-200 font-semibold text-slate-800 hover:border-emerald-500 hover:text-emerald-700 transition">
+            Empezar gratis
+          </button>
+        </div>
+
+        <!-- Plan Pro (Destacado) -->
+        <div class="rounded-3xl p-8 bg-[#53E2A9]/15 border-2 border-[#35C98E] shadow-soft flex flex-col relative">
+          <span class="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-[#24B680] text-white text-xs font-bold uppercase tracking-wider shadow-sm">
+            Más popular
+          </span>
+          <h3 class="text-lg font-bold text-slate-900">Pro</h3>
+          <p class="text-sm text-slate-600 mt-1 mb-6">Para profesionales y desarrolladores enfocados.</p>
+          <div class="flex items-baseline gap-1 mb-6">
+            <span class="text-4xl font-extrabold text-slate-900" data-monthly="$12" data-annual="$9.60">$12</span>
+            <span class="text-slate-600 text-sm">/ mes</span>
+          </div>
+          <ul class="space-y-3 text-sm text-slate-700 mb-8 flex-1">
+            <li class="flex items-center gap-2.5"><span class="text-emerald-600 font-bold">✓</span> Todo lo del plan Gratis</li>
+            <li class="flex items-center gap-2.5"><span class="text-emerald-600 font-bold">✓</span> Mezclas favoritas ilimitadas</li>
+            <li class="flex items-center gap-2.5"><span class="text-emerald-600 font-bold">✓</span> Temporizador avanzado con estadísticas</li>
+            <li class="flex items-center gap-2.5"><span class="text-emerald-600 font-bold">✓</span> Modo offline completo</li>
+          </ul>
+          <button type="button" data-open-auth="signup" class="w-full py-3 rounded-full bg-[#24B680] hover:bg-[#1E9F6E] font-semibold text-white shadow-md transition">
+            Elegir plan Pro
+          </button>
+        </div>
+
+        <!-- Plan Equipos -->
+        <div class="rounded-3xl p-8 border border-slate-200 flex flex-col">
+          <h3 class="text-lg font-bold text-slate-900">Equipos</h3>
+          <p class="text-sm text-slate-500 mt-1 mb-6">Perfecto para oficinas remotas y equipos DevOps.</p>
+          <div class="flex items-baseline gap-1 mb-6">
+            <span class="text-4xl font-extrabold text-slate-900" data-monthly="$29" data-annual="$23">$29</span>
+            <span class="text-slate-500 text-sm">/ mes</span>
+          </div>
+          <ul class="space-y-3 text-sm text-slate-600 mb-8 flex-1">
+            <li class="flex items-center gap-2.5"><span class="text-emerald-500 font-bold">✓</span> Hasta 10 miembros incluidos</li>
+            <li class="flex items-center gap-2.5"><span class="text-emerald-500 font-bold">✓</span> Mezclas compartidas por enlace</li>
+            <li class="flex items-center gap-2.5"><span class="text-emerald-500 font-bold">✓</span> Facturación unificada y soporte</li>
+          </ul>
+          <button type="button" data-open-auth="signup" class="w-full py-3 rounded-full border-2 border-slate-200 font-semibold text-slate-800 hover:border-emerald-500 hover:text-emerald-700 transition">
+            Probar con mi equipo
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       PIE DE PÁGINA (FOOTER)
+       ========================================================= -->
+  <footer class="bg-slate-900 text-slate-300 py-14 px-5 sm:px-8 pb-28 sm:pb-24">
+    <div class="max-w-6xl mx-auto flex flex-col md:flex-row justify-between gap-10 border-b border-slate-800 pb-10">
+      <div class="max-w-sm">
+        <div class="flex items-center gap-2.5 mb-3">
+          <span class="w-8 h-8 rounded-lg bg-[#53E2A9]/20 text-[#53E2A9] flex items-center justify-center">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <path d="M8 8v8M12 5v14M16 9v6"/>
+            </svg>
+          </span>
+          <span class="text-lg font-bold text-white">CalmFlow</span>
+        </div>
+        <p class="text-sm text-slate-400 leading-relaxed">
+          Aplicación demostrativa inspirada en Noisli, creada para practicar despliegues reales con Docker, GitHub, Jenkins y Kubernetes.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-8 text-sm">
+        <div>
+          <h4 class="font-semibold text-white mb-3">Producto</h4>
+          <ul class="space-y-2 text-slate-400">
+            <li><a href="#como-funciona" class="hover:text-white transition">Cómo funciona</a></li>
+            <li><a href="#mezclador" class="hover:text-white transition">Mezclador</a></li>
+            <li><a href="#precios" class="hover:text-white transition">Precios</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="font-semibold text-white mb-3">Laboratorio</h4>
+          <ul class="space-y-2 text-slate-400">
+            <li><span>Docker + Nginx</span></li>
+            <li><span>Jenkins CI/CD</span></li>
+            <li><span>Kubernetes K8s</span></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="font-semibold text-white mb-3">Privacidad</h4>
+          <ul class="space-y-2 text-slate-400">
+            <li><button type="button" id="footer-cookie-btn" class="hover:text-white transition">Preferencias de cookies</button></li>
+            <li><a href="#inicio" class="hover:text-white transition">Volver arriba</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="max-w-6xl mx-auto pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <span>© 2026 CalmFlow • Proyecto práctico DevOps</span>
+      <span class="px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-emerald-400 font-medium">
+        Versión desplegada: v2.0
+      </span>
+    </div>
+  </footer>
+
+  <!-- =========================================================
+       BANNER DE COOKIES INFERIOR (ESTILO LIMPIO COMO EL EJEMPLO)
+       ========================================================= -->
+  <div id="cookie-banner" class="hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 shadow-[0_-10px_40px_rgba(15,23,42,0.08)]">
+    <div class="max-w-7xl mx-auto px-5 sm:px-8 py-4 sm:py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <p class="text-xs sm:text-sm text-slate-700 leading-relaxed max-w-3xl">
+        Usamos cookies locales para recordar tu paleta de color y preferencias de sonido. Puedes administrar tus opciones en «Configurar cookies». Para más información, consulta nuestra
+        <button type="button" id="cookie-policy-link" class="underline font-medium text-slate-900 hover:text-emerald-700">Política de cookies</button>.
+        Al hacer clic en «Aceptar todo», aceptas el almacenamiento local de preferencias.
+      </p>
+
+      <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+        <button id="cookie-settings-btn" type="button" class="px-4 py-2.5 rounded-lg border border-slate-800 text-slate-800 text-xs sm:text-sm font-semibold hover:bg-slate-50 transition">
+          Configurar cookies
+        </button>
+        <button id="cookie-reject-btn" type="button" class="px-4 py-2.5 rounded-lg bg-slate-800 text-white text-xs sm:text-sm font-semibold hover:bg-slate-700 transition">
+          Rechazar todo
+        </button>
+        <button id="cookie-accept-btn" type="button" class="px-4 py-2.5 rounded-lg bg-slate-900 text-white text-xs sm:text-sm font-semibold hover:bg-emerald-700 transition">
+          Aceptar todo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL DE AUTENTICACIÓN (LOGIN / REGISTRO MOCK)
+       ========================================================= -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-7 sm:p-8 relative">
+      <button type="button" id="auth-close-btn" aria-label="Cerrar ventana" class="absolute top-5 right-5 p-2 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+
+      <h3 id="auth-modal-title" class="text-2xl font-bold text-slate-900 mb-1">Crea tu cuenta gratis</h3>
+      <p id="auth-modal-subtitle" class="text-sm text-slate-500 mb-6">Guarda tus mezclas ambientales favoritas en un solo lugar.</p>
+
+      <form id="auth-form" class="space-y-4">
+        <div id="auth-name-group">
+          <label for="auth-name" class="block text-xs font-semibold text-slate-700 mb-1.5">Nombre completo</label>
+          <input id="auth-name" type="text" placeholder="Ej. Harold Pérez" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-400 text-sm">
+        </div>
+        <div>
+          <label for="auth-email" class="block text-xs font-semibold text-slate-700 mb-1.5">Correo electrónico</label>
+          <input id="auth-email" type="email" required placeholder="tu@correo.com" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-400 text-sm">
+        </div>
+        <div>
+          <label for="auth-password" class="block text-xs font-semibold text-slate-700 mb-1.5">Contraseña</label>
+          <input id="auth-password" type="password" required minlength="6" placeholder="Mínimo 6 caracteres" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-400 text-sm">
+        </div>
+        <button id="auth-submit-btn" type="submit" class="w-full py-3 rounded-full bg-[#24B680] hover:bg-[#1E9F6E] text-white font-semibold text-sm shadow-md transition">
+          Registrarse ahora
+        </button>
+      </form>
+
+      <p class="mt-5 text-center text-xs text-slate-500">
+        <span id="auth-switch-text">¿Ya tienes cuenta?</span>
+        <button id="auth-switch-btn" type="button" class="ml-1 font-semibold text-emerald-700 hover:underline">Inicia sesión</button>
+      </p>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL DE CONFIGURACIÓN DE COOKIES
+       ========================================================= -->
+  <div id="cookie-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-7 relative">
+      <button type="button" id="cookie-modal-close" aria-label="Cerrar preferencias" class="absolute top-5 right-5 p-2 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+
+      <h3 class="text-xl font-bold text-slate-900 mb-2">Preferencias de privacidad</h3>
+      <p class="text-sm text-slate-500 mb-5">Elige qué preferencias deseas guardar localmente en tu navegador.</p>
+
+      <div class="space-y-4 mb-6">
+        <div class="flex items-start justify-between gap-4 p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+          <div>
+            <div class="text-sm font-semibold text-slate-800">Esenciales</div>
+            <div class="text-xs text-slate-500">Necesarias para que el mezclador funcione correctamente.</div>
+          </div>
+          <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full shrink-0">Siempre activas</span>
+        </div>
+
+        <label class="flex items-start justify-between gap-4 p-3.5 rounded-xl bg-slate-50 border border-slate-100 cursor-pointer">
+          <div>
+            <div class="text-sm font-semibold text-slate-800">Preferencias de ambiente</div>
+            <div class="text-xs text-slate-500">Recuerda tu último tema de color y volumen favorito.</div>
+          </div>
+          <input id="pref-theme" type="checkbox" checked class="mt-1 h-4 w-4 accent-emerald-600 rounded">
+        </label>
+      </div>
+
+      <button id="cookie-save-prefs-btn" type="button" class="w-full py-3 rounded-full bg-slate-900 hover:bg-emerald-700 text-white font-semibold text-sm transition">
+        Guardar preferencias
+      </button>
+    </div>
+  </div>
+
+  <!-- Contenedor flotante de notificaciones (reemplaza alert()) -->
+  <div id="toast-container" class="fixed top-5 right-5 z-[60] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- =========================================================
+       LÓGICA DE LA APLICACIÓN (AUDIO, TEMPORIZADOR, UI Y ESTADOS)
+       ========================================================= -->
+  <script>
+    /**
+     * Utilidad segura para leer/escribir en localStorage sin romper en entornos restringidos.
+     */
+    const SafeStorage = {
+      get(key) {
+        try { return localStorage.getItem(key); } catch (e) { return null; }
+      },
+      set(key, value) {
+        try { localStorage.setItem(key, value); } catch (e) { /* Ignorado silenciosamente */ }
+      }
+    };
+
+    /**
+     * Muestra una notificación elegante tipo toast en lugar de alert().
+     */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const palette = type === 'success'
+        ? 'bg-emerald-950 text-emerald-50 border-emerald-700'
+        : type === 'error'
+          ? 'bg-rose-950 text-rose-50 border-rose-700'
+          : 'bg-slate-900 text-white border-slate-700';
+
+      toast.className = `pointer-events-auto rounded-2xl border px-4 py-3 text-xs sm:text-sm font-medium shadow-xl transition-all duration-300 translate-y-2 opacity-0 ${palette}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-1');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    /**
+     * Definición de los 8 canales de sonido ambiental con sus íconos SVG inline.
+     */
+    const SOUND_CHANNELS = [
+      {
+        id: 'rain',
+        name: 'Lluvia suave',
+        desc: 'Gotas continuas sobre la ventana',
+        defaultVol: 65,
+        icon: `<path d="M16 13v8M8 13v8M12 15v8M20 16.58A5 5 0 0018 7h-1.26A8 8 0 104 15.25"/>`
+      },
+      {
+        id: 'ocean',
+        name: 'Olas del océano',
+        desc: 'Vaivén calmado junto a la orilla',
+        defaultVol: 55,
+        icon: `<path d="M2 12c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/><path d="M2 17c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/><path d="M2 7c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/>`
+      },
+      {
+        id: 'wind',
+        name: 'Viento en bosque',
+        desc: 'Brisa suave entre copas altas',
+        defaultVol: 45,
+        icon: `<path d="M9.59 4.59A2 2 0 1111 8H2m10.59 11.41A2 2 0 1014 16H2m15.73-8.27A2.5 2.5 0 1119.5 12H2"/>`
+      },
+      {
+        id: 'brown',
+        name: 'Ruido marrón',
+        desc: 'Grave y cálido para programar',
+        defaultVol: 60,
+        icon: `<circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/>`
+      },
+      {
+        id: 'white',
+        name: 'Ruido blanco',
+        desc: 'Bloqueo uniforme de voces',
+        defaultVol: 35,
+        icon: `<path d="M3 12h2l2-5 3 10 3-8 2 5 2-2h4"/>`
+      },
+      {
+        id: 'fire',
+        name: 'Fogata nocturna',
+        desc: 'Calor constante con suaves chispas',
+        defaultVol: 50,
+        icon: `<path d="M12 2c1 4 5 5.5 5 10a5 5 0 01-10 0c0-2.5 1.5-4.5 2.5-6 .5 1.5 1.5 2.5 2.5 2 0-2-.5-4 0-6z"/>`
+      },
+      {
+        id: 'train',
+        name: 'Tren lejano',
+        desc: 'Ritmo constante sobre rieles',
+        defaultVol: 45,
+        icon: `<rect x="5" y="3" width="14" height="14" rx="2"/><path d="M5 11h14M8 21l2-4M16 21l-2-4"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/>`
+      },
+      {
+        id: 'drone',
+        name: 'Armonía serena',
+        desc: 'Acorde suave para lectura',
+        defaultVol: 40,
+        icon: `<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>`
+      }
+    ];
+
+    /**
+     * Presets predefinidos para probar combinaciones al instante.
+     */
+    const PRESETS = {
+      focus:  { name: 'Enfoque profundo',    mix: { brown: 65, rain: 45 } },
+      rainy:  { name: 'Día lluvioso',        mix: { rain: 75, wind: 40, fire: 45 } },
+      night:  { name: 'Programando de noche', mix: { train: 50, rain: 35, drone: 30 } },
+      nature: { name: 'Costa tranquila',     mix: { ocean: 70, wind: 45 } }
+    };
+
+    /**
+     * Paletas de color para el fondo dinámico estilo Noisli.
+     */
+    const MOOD_COLORS = {
+      mint:     'bg-[#53E2A9]',
+      ocean:    'bg-[#4CA5DB]',
+      forest:   'bg-[#3EAE84]',
+      lavender: 'bg-[#8E82E3]',
+      sunset:   'bg-[#EB8F85]'
+    };
+
+    // Estado central de la aplicación
+    const state = {
+      isPlaying: false,
+      masterVolume: 0.75,
+      audioInitialized: false,
+      channels: {}, // { [id]: { active: bool, volume: 0..1 } }
+      mood: 'mint',
+      autoMoodInterval: null,
+      timerTotalSec: 25 * 60,
+      timerRemainingSec: 25 * 60,
+      timerInterval: null,
+      timerRunning: false,
+      authMode: 'signup'
+    };
+
+    // Inicializar estado de canales
+    SOUND_CHANNELS.forEach((ch) => {
+      state.channels[ch.id] = { active: false, volume: ch.defaultVol / 100 };
+    });
+
+    // Referencias a los nodos de Tone.js creados dinámicamente
+    let masterGainNode = null;
+    const audioNodes = {};
+    const extraTimers = [];
+
+    /**
+     * Inicializa el motor Tone.js bajo demanda tras una interacción del usuario.
+     */
+    async function ensureAudioEngine() {
+      if (state.audioInitialized) {
+        try {
+          if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') {
+            await Tone.start();
+          }
+        } catch (err) {
+          console.warn('No se pudo reanudar el contexto de audio:', err);
+        }
+        return true;
+      }
+
+      if (typeof Tone === 'undefined') {
+        showToast('Modo visual activo: no se pudo cargar el motor de audio Tone.js.', 'error');
+        return false;
+      }
+
+      try {
+        await Tone.start();
+        masterGainNode = new Tone.Gain(state.masterVolume).toDestination();
+
+        // 1. Lluvia (ruido rosa filtrado)
+        const rainGain = new Tone.Gain(0).connect(masterGainNode);
+        const rainHP = new Tone.Filter(280, 'highpass').connect(rainGain);
+        const rainLP = new Tone.Filter(1450, 'lowpass').connect(rainHP);
+        new Tone.Noise('pink').connect(rainLP).start();
+        audioNodes.rain = { gain: rainGain, scale: 0.55 };
+
+        // 2. Olas del océano (ruido marrón modulado por LFO lento)
+        const oceanGain = new Tone.Gain(0).connect(masterGainNode);
+        const waveGain = new Tone.Gain(0.5).connect(oceanGain);
+        const oceanFilter = new Tone.Filter(480, 'lowpass').connect(waveGain);
+        new Tone.Noise('brown').connect(oceanFilter).start();
+        new Tone.LFO({ frequency: 0.13, min: 0.15, max: 0.95 }).connect(waveGain.gain).start();
+        new Tone.LFO({ frequency: 0.13, min: 190, max: 760 }).connect(oceanFilter.frequency).start();
+        audioNodes.ocean = { gain: oceanGain, scale: 0.85 };
+
+        // 3. Viento (ruido rosa pasa-banda con barrido suave)
+        const windGain = new Tone.Gain(0).connect(masterGainNode);
+        const windFilter = new Tone.Filter({ type: 'bandpass', frequency: 420, Q: 2.8 }).connect(windGain);
+        new Tone.Noise('pink').connect(windFilter).start();
+        new Tone.LFO({ frequency: 0.08, min: 230, max: 880 }).connect(windFilter.frequency).start();
+        audioNodes.wind = { gain: windGain, scale: 0.65 };
+
+        // 4. Ruido marrón (cálido y profundo)
+        const brownGain = new Tone.Gain(0).connect(masterGainNode);
+        const brownLP = new Tone.Filter(440, 'lowpass').connect(brownGain);
+        new Tone.Noise('brown').connect(brownLP).start();
+        audioNodes.brown = { gain: brownGain, scale: 0.8 };
+
+        // 5. Ruido blanco (suavizado para no fatigar)
+        const whiteGain = new Tone.Gain(0).connect(masterGainNode);
+        const whiteLP = new Tone.Filter(2400, 'lowpass').connect(whiteGain);
+        new Tone.Noise('white').connect(whiteLP).start();
+        audioNodes.white = { gain: whiteGain, scale: 0.2 };
+
+        // 6. Fogata (base grave + suaves pulsos tipo chisporroteo)
+        const fireGain = new Tone.Gain(0).connect(masterGainNode);
+        const fireBaseLP = new Tone.Filter(220, 'lowpass').connect(fireGain);
+        new Tone.Noise('brown').connect(fireBaseLP).start();
+        const crackleGain = new Tone.Gain(0).connect(fireGain);
+        const crackleHP = new Tone.Filter(2200, 'highpass').connect(crackleGain);
+        new Tone.Noise('white').connect(crackleHP).start();
+        extraTimers.push(setInterval(() => {
+          if (state.isPlaying && state.channels.fire.active && Math.random() > 0.45) {
+            const peak = 0.05 + Math.random() * 0.14;
+            crackleGain.gain.rampTo(peak, 0.015);
+            setTimeout(() => crackleGain.gain.rampTo(0, 0.08), 25);
+          }
+        }, 210));
+        audioNodes.fire = { gain: fireGain, scale: 0.72 };
+
+        // 7. Tren lejano (rumor rítmico constante)
+        const trainGain = new Tone.Gain(0).connect(masterGainNode);
+        const trainPulse = new Tone.Gain(0.55).connect(trainGain);
+        const trainLP = new Tone.Filter(190, 'lowpass').connect(trainPulse);
+        new Tone.Noise('brown').connect(trainLP).start();
+        const trainHum = new Tone.Oscillator(58, 'triangle').start();
+        const humGain = new Tone.Gain(0.06).connect(trainGain);
+        trainHum.connect(humGain);
+        let beat = 0;
+        extraTimers.push(setInterval(() => {
+          if (state.isPlaying && state.channels.train.active) {
+            beat = (beat + 1) % 4;
+            const target = (beat === 0 || beat === 1) ? 0.95 : 0.42;
+            trainPulse.gain.rampTo(target, 0.09);
+          }
+        }, 320));
+        audioNodes.train = { gain: trainGain, scale: 0.85 };
+
+        // 8. Armonía serena (acorde ambiental suave)
+        const droneGain = new Tone.Gain(0).connect(masterGainNode);
+        const droneLP = new Tone.Filter(460, 'lowpass').connect(droneGain);
+        const osc1 = new Tone.Oscillator(110, 'sine').connect(droneLP).start();
+        const osc2 = new Tone.Oscillator(164.81, 'triangle').connect(droneLP).start();
+        const osc3 = new Tone.Oscillator(220.4, 'sine').connect(droneLP).start();
+        void osc1; void osc2; void osc3;
+        new Tone.LFO({ frequency: 0.07, min: 300, max: 620 }).connect(droneLP.frequency).start();
+        audioNodes.drone = { gain: droneGain, scale: 0.14 };
+
+        state.audioInitialized = true;
+        return true;
+      } catch (err) {
+        console.error('Error al inicializar el motor de audio:', err);
+        showToast('No fue posible iniciar el audio en este navegador.', 'error');
+        return false;
+      }
+    }
+
+    /**
+     * Sincroniza la ganancia de todos los canales y el volumen maestro.
+     */
+    function applyAudioState() {
+      if (!state.audioInitialized || !masterGainNode) return;
+      masterGainNode.gain.rampTo(state.isPlaying ? state.masterVolume : 0, 0.25);
+
+      SOUND_CHANNELS.forEach((ch) => {
+        const node = audioNodes[ch.id];
+        if (!node) return;
+        const chState = state.channels[ch.id];
+        const target = (state.isPlaying && chState.active) ? chState.volume * node.scale : 0;
+        node.gain.gain.rampTo(target, 0.25);
+      });
+    }
+
+    /**
+     * Construye visualmente las 8 tarjetas de sonido dentro del mezclador.
+     */
+    function renderSoundCards() {
+      const grid = document.getElementById('sound-grid');
+      grid.innerHTML = SOUND_CHANNELS.map((ch) => `
+        <div
+          id="card-${ch.id}"
+          role="button"
+          tabindex="0"
+          data-channel="${ch.id}"
+          aria-pressed="false"
+          class="sound-card group cursor-pointer select-none rounded-2xl p-5 bg-white/10 hover:bg-white/20 border border-white/25 transition-all duration-200 flex flex-col justify-between gap-4"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <div class="w-11 h-11 rounded-xl bg-white/15 group-hover:bg-white/25 flex items-center justify-center text-white transition">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                ${ch.icon}
+              </svg>
+            </div>
+            <span id="dot-${ch.id}" class="w-2.5 h-2.5 rounded-full bg-white/30 transition-all"></span>
+          </div>
+
+          <div>
+            <h3 class="font-bold text-white text-base">${ch.name}</h3>
+            <p class="text-xs text-white/80 mt-0.5">${ch.desc}</p>
+          </div>
+
+          <div class="flex items-center gap-2.5 pt-1">
+            <input
+              id="slider-${ch.id}"
+              type="range"
+              min="0"
+              max="100"
+              value="${ch.defaultVol}"
+              aria-label="Volumen de ${ch.name}"
+              class="sound-slider w-full h-1.5 rounded-full bg-white/30 accent-white cursor-pointer"
+            >
+            <span id="vol-${ch.id}" class="text-[11px] font-semibold text-white/90 tabular-nums w-8 text-right">${ch.defaultVol}%</span>
+          </div>
+        </div>
+      `).join('');
+
+      // Conectar eventos de clic, teclado y deslizadores
+      SOUND_CHANNELS.forEach((ch) => {
+        const card = document.getElementById(`card-${ch.id}`);
+        const slider = document.getElementById(`slider-${ch.id}`);
+
+        card.addEventListener('click', () => toggleChannel(ch.id));
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggleChannel(ch.id);
+          }
+        });
+
+        // Evitar que tocar el deslizador desactive accidentalmente la tarjeta
+        ['click', 'pointerdown', 'touchstart', 'mousedown'].forEach((evtName) => {
+          slider.addEventListener(evtName, (e) => e.stopPropagation());
+        });
+
+        slider.addEventListener('input', (e) => {
+          const val = parseInt(e.target.value, 10);
+          state.channels[ch.id].volume = val / 100;
+          document.getElementById(`vol-${ch.id}`).textContent = `${val}%`;
+          if (val > 0 && !state.channels[ch.id].active) {
+            state.channels[ch.id].active = true;
+          } else if (val === 0) {
+            state.channels[ch.id].active = false;
+          }
+          updateUI();
+          applyAudioState();
+        });
+      });
+    }
+
+    /**
+     * Activa o desactiva un canal individual y arranca el mezclador si está en pausa.
+     */
+    async function toggleChannel(id) {
+      await ensureAudioEngine();
+      const ch = state.channels[id];
+      ch.active = !ch.active;
+      if (ch.active && ch.volume === 0) {
+        ch.volume = 0.5;
+        document.getElementById(`slider-${id}`).value = 50;
+        document.getElementById(`vol-${id}`).textContent = '50%';
+      }
+
+      const anyActive = SOUND_CHANNELS.some((item) => state.channels[item.id].active);
+      if (ch.active && !state.isPlaying) {
+        state.isPlaying = true;
+      } else if (!anyActive) {
+        state.isPlaying = false;
+      }
+
+      updateUI();
+      applyAudioState();
+    }
+
+    /**
+     * Aplica un preset de sonidos preconfigurado y comienza la reproducción.
+     */
+    async function applyPreset(presetKey) {
+      const preset = PRESETS[presetKey];
+      if (!preset) return;
+      await ensureAudioEngine();
+
+      SOUND_CHANNELS.forEach((ch) => {
+        if (Object.prototype.hasOwnProperty.call(preset.mix, ch.id)) {
+          state.channels[ch.id].active = true;
+          state.channels[ch.id].volume = preset.mix[ch.id] / 100;
+          document.getElementById(`slider-${ch.id}`).value = preset.mix[ch.id];
+          document.getElementById(`vol-${ch.id}`).textContent = `${preset.mix[ch.id]}%`;
+        } else {
+          state.channels[ch.id].active = false;
+        }
+      });
+
+      state.isPlaying = true;
+      updateUI();
+      applyAudioState();
+      showToast(`Mezcla activada: ${preset.name}`, 'success');
+    }
+
+    /**
+     * Refresca el estado visual de tarjetas, botón maestro y etiquetas.
+     */
+    function updateUI() {
+      SOUND_CHANNELS.forEach((ch) => {
+        const card = document.getElementById(`card-${ch.id}`);
+        const dot = document.getElementById(`dot-${ch.id}`);
+        const active = state.channels[ch.id].active;
+
+        card.setAttribute('aria-pressed', active ? 'true' : 'false');
+        if (active) {
+          card.classList.add('bg-white/25', 'ring-2', 'ring-white', 'shadow-lg');
+          card.classList.remove('bg-white/10');
+          dot.classList.add('bg-white', 'shadow-[0_0_12px_rgba(255,255,255,0.9)]');
+          dot.classList.remove('bg-white/30');
+          if (state.isPlaying) {
+            dot.classList.add('animate-pulse');
+          } else {
+            dot.classList.remove('animate-pulse');
+          }
+        } else {
+          card.classList.remove('bg-white/25', 'ring-2', 'ring-white', 'shadow-lg');
+          card.classList.add('bg-white/10');
+          dot.classList.remove('bg-white', 'shadow-[0_0_12px_rgba(255,255,255,0.9)]', 'animate-pulse');
+          dot.classList.add('bg-white/30');
+        }
+      });
+
+      const playIcon = document.getElementById('master-play-icon');
+      const pauseIcon = document.getElementById('master-pause-icon');
+      const label = document.getElementById('master-toggle-label');
+      if (state.isPlaying) {
+        playIcon.classList.add('hidden');
+        pauseIcon.classList.remove('hidden');
+        label.textContent = 'Pausar mezcla';
+      } else {
+        playIcon.classList.remove('hidden');
+        pauseIcon.classList.add('hidden');
+        label.textContent = 'Reproducir mezcla';
+      }
+    }
+
+    /**
+     * Cambia suavemente el color ambiental principal.
+     */
+    function setMood(moodKey) {
+      const canvas = document.getElementById('mood-canvas');
+      if (!MOOD_COLORS[moodKey]) return;
+      Object.values(MOOD_COLORS).forEach((cls) => canvas.classList.remove(cls));
+      canvas.classList.add(MOOD_COLORS[moodKey]);
+      state.mood = moodKey;
+
+      document.querySelectorAll('.mood-btn').forEach((btn) => {
+        const selected = btn.dataset.mood === moodKey;
+        btn.classList.toggle('ring-2', selected);
+        btn.classList.toggle('ring-white', selected);
+        btn.classList.toggle('ring-offset-2', selected);
+        btn.classList.toggle('ring-offset-transparent', selected);
+        btn.classList.toggle('border-2', !selected);
+        btn.classList.toggle('border-white/60', !selected);
+      });
+
+      if (SafeStorage.get('calmflow_cookie_consent') === 'accepted') {
+        SafeStorage.set('calmflow_mood', moodKey);
+      }
+    }
+
+    /**
+     * Actualiza el texto y la barra del temporizador de enfoque.
+     */
+    function updateTimerDisplay() {
+      const mins = Math.floor(state.timerRemainingSec / 60);
+      const secs = state.timerRemainingSec % 60;
+      document.getElementById('timer-display').textContent =
+        `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      const pct = Math.max(0, (state.timerRemainingSec / state.timerTotalSec) * 100);
+      document.getElementById('timer-progress-bar').style.width = `${pct}%`;
+    }
+
+    /**
+     * Copia un texto al portapapeles utilizando document.execCommand('copy') para compatibilidad.
+     */
+    function copyTextFallback(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('¡Configuración de mezcla copiada al portapapeles!', 'success');
+      } catch (err) {
+        showToast('No se pudo copiar la mezcla automáticamente.', 'error');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    /**
+     * Configura el modal de autenticación (Iniciar sesión / Registrarse).
+     */
+    function openAuthModal(mode) {
+      state.authMode = mode;
+      const modal = document.getElementById('auth-modal');
+      const title = document.getElementById('auth-modal-title');
+      const subtitle = document.getElementById('auth-modal-subtitle');
+      const nameGroup = document.getElementById('auth-name-group');
+      const submitBtn = document.getElementById('auth-submit-btn');
+      const switchText = document.getElementById('auth-switch-text');
+      const switchBtn = document.getElementById('auth-switch-btn');
+
+      if (mode === 'login') {
+        title.textContent = 'Bienvenido de vuelta';
+        subtitle.textContent = 'Inicia sesión para recuperar tus mezclas y sesiones.';
+        nameGroup.classList.add('hidden');
+        submitBtn.textContent = 'Iniciar sesión';
+        switchText.textContent = '¿Aún no tienes cuenta?';
+        switchBtn.textContent = 'Regístrate gratis';
+      } else {
+        title.textContent = 'Crea tu cuenta gratis';
+        subtitle.textContent = 'Guarda tus mezclas ambientales favoritas en un solo lugar.';
+        nameGroup.classList.remove('hidden');
+        submitBtn.textContent = 'Registrarse ahora';
+        switchText.textContent = '¿Ya tienes cuenta?';
+        switchBtn.textContent = 'Inicia sesión';
+      }
+      modal.classList.remove('hidden');
+    }
+
+    /**
+     * Inicialización general al cargar la ventana.
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      renderSoundCards();
+
+      // Recuperar preferencia de ambiente si fue aceptada previamente
+      const savedConsent = SafeStorage.get('calmflow_cookie_consent');
+      const savedMood = SafeStorage.get('calmflow_mood');
+      if (savedMood && MOOD_COLORS[savedMood]) {
+        setMood(savedMood);
+      }
+      if (!savedConsent) {
+        document.getElementById('cookie-banner').classList.remove('hidden');
+      }
+
+      // Menú móvil
+      const mobileBtn = document.getElementById('mobile-menu-btn');
+      const mobileMenu = document.getElementById('mobile-menu');
+      const iconOpen = document.getElementById('icon-menu-open');
+      const iconClose = document.getElementById('icon-menu-close');
+
+      mobileBtn.addEventListener('click', () => {
+        const isHidden = mobileMenu.classList.toggle('hidden');
+        iconOpen.classList.toggle('hidden', !isHidden);
+        iconClose.classList.toggle('hidden', isHidden);
+      });
+
+      document.querySelectorAll('.mobile-nav-link').forEach((link) => {
+        link.addEventListener('click', () => {
+          mobileMenu.classList.add('hidden');
+          iconOpen.classList.remove('hidden');
+          iconClose.classList.add('hidden');
+        });
+      });
+
+      // Botón Hero "Pruébalo primero un momento"
+      document.getElementById('hero-try-now-btn').addEventListener('click', async () => {
+        document.getElementById('mezclador').scrollIntoView({ behavior: 'smooth' });
+        await applyPreset('focus');
+      });
+
+      // Botones de colores de ambiente
+      document.querySelectorAll('.mood-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setMood(btn.dataset.mood));
+      });
+
+      // Cambio automático de color cada 8 segundos
+      const moodKeys = Object.keys(MOOD_COLORS);
+      document.getElementById('auto-mood-btn').addEventListener('click', () => {
+        const label = document.getElementById('auto-mood-label');
+        if (state.autoMoodInterval) {
+          clearInterval(state.autoMoodInterval);
+          state.autoMoodInterval = null;
+          label.textContent = 'OFF';
+        } else {
+          label.textContent = 'ON';
+          showToast('Cambio automático de atmósfera activado.', 'info');
+          state.autoMoodInterval = setInterval(() => {
+            const nextIdx = (moodKeys.indexOf(state.mood) + 1) % moodKeys.length;
+            setMood(moodKeys[nextIdx]);
+          }, 8000);
+        }
+      });
+
+      // Botón maestro Reproducir / Pausar
+      document.getElementById('master-toggle-btn').addEventListener('click', async () => {
+        await ensureAudioEngine();
+        const anyActive = SOUND_CHANNELS.some((ch) => state.channels[ch.id].active);
+        if (!state.isPlaying && !anyActive) {
+          await applyPreset('focus');
+          return;
+        }
+        state.isPlaying = !state.isPlaying;
+        updateUI();
+        applyAudioState();
+      });
+
+      // Botón Silenciar todo
+      document.getElementById('stop-all-btn').addEventListener('click', () => {
+        state.isPlaying = false;
+        SOUND_CHANNELS.forEach((ch) => { state.channels[ch.id].active = false; });
+        updateUI();
+        applyAudioState();
+        showToast('Todos los canales fueron silenciados.', 'info');
+      });
+
+      // Botón Copiar mezcla
+      document.getElementById('share-mix-btn').addEventListener('click', () => {
+        const activeList = SOUND_CHANNELS
+          .filter((ch) => state.channels[ch.id].active)
+          .map((ch) => `${ch.name}: ${Math.round(state.channels[ch.id].volume * 100)}%`);
+        const summary = activeList.length
+          ? `Mi mezcla CalmFlow v2.0 → ${activeList.join(' | ')}`
+          : 'Mi mezcla CalmFlow v2.0 → (sin canales activos todavía)';
+        copyTextFallback(summary);
+      });
+
+      // Presets rápidos
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+      });
+
+      // Volumen maestro
+      const masterSlider = document.getElementById('master-volume');
+      masterSlider.addEventListener('input', (e) => {
+        const val = parseInt(e.target.value, 10);
+        state.masterVolume = val / 100;
+        document.getElementById('master-volume-val').textContent = `${val}%`;
+        applyAudioState();
+      });
+
+      // Temporizador Pomodoro
+      document.querySelectorAll('.timer-preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          clearInterval(state.timerInterval);
+          state.timerRunning = false;
+          document.getElementById('timer-start-btn').textContent = 'Iniciar';
+          document.getElementById('timer-status').textContent = 'Listo para empezar';
+
+          const mins = parseInt(btn.dataset.timerMin, 10);
+          state.timerTotalSec = mins * 60;
+          state.timerRemainingSec = mins * 60;
+          updateTimerDisplay();
+
+          document.querySelectorAll('.timer-preset-btn').forEach((b) => {
+            const active = b === btn;
+            b.className = active
+              ? 'timer-preset-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-900 shadow-sm transition'
+              : 'timer-preset-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white/15 border border-white/25 hover:bg-white/25 transition';
+          });
+        });
+      });
+
+      document.getElementById('timer-start-btn').addEventListener('click', () => {
+        const startBtn = document.getElementById('timer-start-btn');
+        const status = document.getElementById('timer-status');
+        if (state.timerRunning) {
+          clearInterval(state.timerInterval);
+          state.timerRunning = false;
+          startBtn.textContent = 'Continuar';
+          status.textContent = 'En pausa';
+        } else {
+          if (state.timerRemainingSec <= 0) state.timerRemainingSec = state.timerTotalSec;
+          state.timerRunning = true;
+          startBtn.textContent = 'Pausar';
+          status.textContent = 'Sesión en curso';
+          state.timerInterval = setInterval(() => {
+            state.timerRemainingSec -= 1;
+            updateTimerDisplay();
+            if (state.timerRemainingSec <= 0) {
+              clearInterval(state.timerInterval);
+              state.timerRunning = false;
+              startBtn.textContent = 'Iniciar';
+              status.textContent = '¡Sesión completada!';
+              showToast('¡Excelente trabajo! Completaste tu sesión de enfoque.', 'success');
+            }
+          }, 1000);
+        }
+      });
+
+      document.getElementById('timer-reset-btn').addEventListener('click', () => {
+        clearInterval(state.timerInterval);
+        state.timerRunning = false;
+        state.timerRemainingSec = state.timerTotalSec;
+        document.getElementById('timer-start-btn').textContent = 'Iniciar';
+        document.getElementById('timer-status').textContent = 'Listo para empezar';
+        updateTimerDisplay();
+      });
+
+      // Selector de facturación Mensual / Anual
+      const monthlyBtn = document.getElementById('billing-monthly-btn');
+      const annualBtn = document.getElementById('billing-annual-btn');
+      const setBilling = (period) => {
+        document.querySelectorAll('[data-monthly]').forEach((el) => {
+          el.textContent = period === 'annual' ? el.dataset.annual : el.dataset.monthly;
+        });
+        monthlyBtn.className = period === 'monthly'
+          ? 'px-5 py-2 rounded-full text-sm font-semibold bg-white text-slate-900 shadow-sm transition'
+          : 'px-5 py-2 rounded-full text-sm font-medium text-slate-600 hover:text-slate-900 transition';
+        annualBtn.className = period === 'annual'
+          ? 'px-5 py-2 rounded-full text-sm font-semibold bg-white text-slate-900 shadow-sm transition'
+          : 'px-5 py-2 rounded-full text-sm font-medium text-slate-600 hover:text-slate-900 transition';
+      };
+      monthlyBtn.addEventListener('click', () => setBilling('monthly'));
+      annualBtn.addEventListener('click', () => setBilling('annual'));
+
+      // Modales de Autenticación
+      document.querySelectorAll('[data-open-auth]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          mobileMenu.classList.add('hidden');
+          openAuthModal(btn.dataset.openAuth);
+        });
+      });
+      document.getElementById('auth-close-btn').addEventListener('click', () => {
+        document.getElementById('auth-modal').classList.add('hidden');
+      });
+      document.getElementById('auth-switch-btn').addEventListener('click', () => {
+        openAuthModal(state.authMode === 'login' ? 'signup' : 'login');
+      });
+      document.getElementById('auth-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = document.getElementById('auth-email').value.trim();
+        document.getElementById('auth-modal').classList.add('hidden');
+        e.target.reset();
+        showToast(
+          state.authMode === 'login'
+            ? `Sesión iniciada (demo) como ${email}`
+            : `Cuenta demo creada para ${email}. ¡Bienvenido a CalmFlow!`,
+          'success'
+        );
+      });
+
+      // Gestión del banner y modal de cookies
+      const cookieBanner = document.getElementById('cookie-banner');
+      const cookieModal = document.getElementById('cookie-modal');
+
+      const closeCookieBanner = (choice, msg) => {
+        SafeStorage.set('calmflow_cookie_consent', choice);
+        cookieBanner.classList.add('hidden');
+        showToast(msg, 'info');
+      };
+
+      document.getElementById('cookie-accept-btn').addEventListener('click', () => {
+        closeCookieBanner('accepted', 'Preferencias guardadas: cookies aceptadas.');
+      });
+      document.getElementById('cookie-reject-btn').addEventListener('click', () => {
+        closeCookieBanner('rejected', 'Solo se usarán cookies esenciales.');
+      });
+      document.getElementById('cookie-settings-btn').addEventListener('click', () => {
+        cookieModal.classList.remove('hidden');
+      });
+      document.getElementById('footer-cookie-btn').addEventListener('click', () => {
+        cookieModal.classList.remove('hidden');
+      });
+      document.getElementById('cookie-policy-link').addEventListener('click', () => {
+        cookieModal.classList.remove('hidden');
+      });
+      document.getElementById('cookie-modal-close').addEventListener('click', () => {
+        cookieModal.classList.add('hidden');
+      });
+      document.getElementById('cookie-save-prefs-btn').addEventListener('click', () => {
+        const allowTheme = document.getElementById('pref-theme').checked;
+        cookieModal.classList.add('hidden');
+        closeCookieBanner(allowTheme ? 'accepted' : 'rejected', 'Preferencias de privacidad actualizadas.');
+      });
+
+      // Cerrar modales al hacer clic fuera de la tarjeta
+      [document.getElementById('auth-modal'), cookieModal].forEach((overlay) => {
+        overlay.addEventListener('click', (e) => {
+          if (e.target === overlay) overlay.classList.add('hidden');
+        });
+      });
+
+      updateTimerDisplay();
+    });
+  </script>
+</body>
+</html>
